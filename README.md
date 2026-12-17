@@ -94,7 +94,7 @@ EMBED Open Data is free for non-commercial research but **controlled access**. A
 
 ### 2. Run in Google Colab
 1. Push this repo to your GitHub and edit `REPO_URL` in the first cell of each notebook.
-2. Add `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` to Colab **Secrets** (🔑 icon). Never put them in a cell.
+2. Add `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` to Colab **Secrets** ( icon). Never put them in a cell.
 3. Run the notebooks in order:
    * `notebooks/00_setup_and_data.ipynb`: s0–s2
    * `notebooks/01_train_task_a.ipynb`: s3 Task A (+ optional marker test)
@@ -154,7 +154,7 @@ Imad Lembachar, Meriem Boudira, Mohammed Ismail Touati, Ghizlane Ben Mhamed. Sup
 
 ## Citation
 
-If you use EMBED, cite: Jeong JJ, Vey BL, Bhimireddy A, et al. *The EMory BrEast imaging Dataset (EMBED): A Racially Diverse, Granular Dataset of 3.4 Million Screening and Diagnostic Mammographic Images.* Radiology: Artificial Intelligence, 2023. https://doi.org/10.1148/ryai.220047
+Jeong JJ, Vey BL, Bhimireddy A, et al. *The EMory BrEast imaging Dataset (EMBED): A Racially Diverse, Granular Dataset of 3.4 Million Screening and Diagnostic Mammographic Images.* Radiology: Artificial Intelligence, 2023. https://doi.org/10.1148/ryai.220047
 
 ## Troubleshooting
 
