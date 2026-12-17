@@ -1,0 +1,16 @@
+# Smaller run that fits the free Colab tier: Task A only, 768x512, 3 backbones x 5 folds.
+inherit: colab_full.yaml
+task_b:
+  enabled: false
+images:
+  store_size: {a: [768, 512], b: [768, 512]}
+train:
+  epochs: 12
+  batch_size: 16
+  grad_accum: 1
+runs:
+  a:
+    - {backbone: resnet50,           size: [768, 512]}
+    - {backbone: tf_efficientnetv2_s, size: [768, 512]}
+    - {backbone: convnext_tiny,      size: [768, 512]}
+  b: []

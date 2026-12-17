@@ -1,0 +1,32 @@
+# Tiny CPU smoke test on synthetic data (no EMBED access needed):
+#   python scripts/make_synthetic.py --out data_synth && python scripts/run_pipeline.py --config configs/debug.yaml
+inherit: base.yaml
+paths:
+  tables_dir: data_synth/tables
+  png_dir: data_synth/png
+  out_dir: outputs_debug
+n_folds: 3
+task_b:
+  max_dev_exams: null
+  max_test_exams: null
+  embed_fold: null
+images:
+  store_size: {a: [128, 96], b: [128, 96]}
+train:
+  amp: false
+  num_workers: 0
+  epochs: 2
+  batch_size: 8
+  grad_accum: 1
+  lr: 1.0e-3
+  pretrained: false
+  patience: 2
+runs:
+  a:
+    - {backbone: resnet18, size: [64, 48]}
+    - {backbone: resnet18, size: [128, 96]}
+  b:
+    - {backbone: resnet18, size: [64, 48]}
+eval:
+  n_bootstrap: 50
+  marker_backbone: resnet18

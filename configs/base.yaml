@@ -1,0 +1,128 @@
+# Base configuration. Other configs inherit from this file via `inherit: base.yaml`
+# and only override what changes. All paths can be overridden from the command line:
+#   python scripts/run_pipeline.py --config configs/colab_full.yaml --set paths.out_dir=/content/out
+
+paths:
+  tables_dir: data/tables          # EMBED CSV tables (s0)
+  png_dir: data/png                # preprocessed PNGs (s2)
+  out_dir: outputs                 # checkpoints, predictions, metrics, figures
+  png_archive_dir: null            # optional: folder (e.g. on Google Drive) to store PNG tar archives
+  saved_split: {a: null, b: null}  # optional: the original study's split file (csv/parquet) to reuse its exact dev/test + folds
+
+s3:
+  bucket: embed-dataset-open
+  region: us-west-2
+  tables_prefix: tables/
+  clinical_file: EMBED_OpenData_clinical_reduced.csv
+  metadata_file: EMBED_OpenData_metadata_reduced.csv
+  workers: 16                      # parallel downloads in s2
+  path_prefix_strip: null          # strip this prefix from anon_dicom_path to get the S3 key (auto-detected if null)
+
+columns:                           # EMBED column names (override if a table release renames them)
+  patient: empi_anon
+  exam: acc_anon
+  study_date: study_date_anon
+  desc: desc
+  side: side
+  asses: asses
+  path_severity: path_severity
+  proc_date: procdate_anon
+  bside: bside
+  age: age_at_study
+  race: RACE_DESC
+  ethnicity: ETHNIC_GROUP_DESC
+  density: tissueden
+  finding_cols: [massshape, massmargin, massdens, calcfind, calcdistri]
+  dicom_path: anon_dicom_path
+  img_laterality: ImageLateralityFinal
+  img_type: FinalImageType
+  view: ViewPosition
+  spot_mag: spot_mag
+  manufacturer: Manufacturer
+  sex: GENDER_DESC                 # patients recorded as female are kept (skipped if the column is absent)
+  specimen_type: type              # specimen source (needle biopsy, surgery, ...)
+
+cohort:
+  sex_keep: [F, Female, FEMALE, female]
+
+seed: 42
+n_folds: 5
+test_frac: 0.2                     # patient-level held-out test fraction
+
+task_a:
+  enabled: true
+  biopsy_window_days: [1, 180]
+  malignant_severity: [0, 1]
+  excluded_severity: [2, 3, 5]      # 5 = non-breast malignancy in this release (see docs/methods_notes.md)
+  # specimen classes, matched case-insensitively as substrings of the `type` value.
+  # CHECK these against tables/AWS_Open_Data_Clinical_Legend.csv for your release (s1 prints the counts).
+  needle_patterns: [core, needle, biopsy, fna, aspiration, stereo, vacuum, "us guided", "mri guided", vab, bx]
+  surgical_patterns: [lumpectomy, excision, mastectomy, surgical, surgery, partial, segmental, reexcision]
+
+task_b:
+  enabled: true
+  embed_fold: 0                    # patients are hashed into 5 EMBED folds, only this fold is used
+  n_embed_folds: 5
+  classes: [0, 1, 2, 3, 4, 5]
+  max_dev_exams: 1826              # paper sizes (set null to use all exams of the fold)
+  max_test_exams: 2254
+
+images:
+  views: [CC, MLO]
+  image_types: [2D, C-view]
+  prefer_image_type: 2D            # one image per breast x accession x view, native 2D preferred over C-view
+  exclude_spot_mag: true
+  store_size: {a: [1536, 1024], b: [1024, 768]}   # (H, W) PNG size written by s2
+  crop_margin: 0.02
+
+train:
+  amp: true
+  num_workers: 2
+  epochs: 15
+  batch_size: 8
+  grad_accum: 2
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  warmup_epochs: 1
+  patience: 5                      # early stopping on the validation metric
+  pretrained: true
+  label_smoothing: 0.0
+  mask_markers: false              # marker-reliance test (s3 with --set train.mask_markers=true)
+  # `val`  : keep the epoch with the best validation-fold metric (what the original study did; the same
+  #          fold then provides the out-of-fold scores, which reuses validation information)
+  # `last` : train for a fixed number of epochs and keep the last weights (no reuse of the validation fold)
+  select_on: val
+
+runs:                              # which image models to train: task, backbone, (H, W)
+  a:
+    - {backbone: resnet50,           size: [768, 512]}
+    - {backbone: tf_efficientnetv2_s, size: [768, 512]}
+    - {backbone: convnext_tiny,      size: [768, 512]}
+    - {backbone: resnet50,           size: [1536, 1024]}
+    - {backbone: tf_efficientnetv2_s, size: [1536, 1024]}
+    - {backbone: convnext_tiny,      size: [1536, 1024]}
+  b:
+    - {backbone: resnet50,           size: [1024, 768]}
+    - {backbone: tf_efficientnetv2_s, size: [1024, 768]}
+    - {backbone: convnext_tiny,      size: [1024, 768]}
+
+findings:                          # radiologist findings used as predictors (manuscript + stacker)
+  fields: [massshape, massmargin, massdens, calcfind, calcdistri, otherfind]   # absent columns are skipped
+  include_birads: true             # BI-RADS 0-5 indicators; BI-RADS 6 (known cancer) is never a predictor
+  min_count: 10                    # keep categories seen in >= 10 breast exams of the *training* fold
+  # rows from procedure / treatment visits are dropped (regex on the exam description)
+  exclude_desc_regex: "biops|procedur|aspirat|locali[sz]|ductogra|galactogra|specimen|needle|wire|seed|clip placement"
+  # clip / post-operative finding codes to drop, per field (fill from the clinical legend), e.g. {massshape: [Q]}
+  exclude_codes: {}
+
+findings_baseline:                 # Task A structured-findings study (manuscript v2)
+  age_center: 60
+  age_scale: 12
+  C: 1.0
+  max_iter: 2000
+
+eval:
+  n_bootstrap: 2000
+  confidence: 0.9
+  sens_target: 0.90
+  marker_backbone: convnext_tiny   # backbone used for the marker-reliance test (s6)

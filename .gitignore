@@ -1,0 +1,32 @@
+# --- EMBED data must never be committed (data use agreement) ---
+data/
+data_synth/
+*.dcm
+*.png
+!docs/figures/*.png
+!outputs*/figures/**/*.png
+outputs*/runs/
+outputs*/private/
+outputs*/predictions/
+outputs*/cohorts/
+*.tar
+*.pt
+*.pth
+
+# --- credentials ---
+.env
+.aws/
+*credentials*
+
+# --- python / notebooks ---
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.DS_Store
+
+# the group report PDF contains EMBED images (not for redistribution)
+*.pdf

@@ -1,0 +1,8 @@
+# Full reproduction of the paper on Google Colab (T4/L4/A100).
+# Data lives on local Colab disk; PNG archives, checkpoints and results on Google Drive.
+inherit: base.yaml
+paths:
+  tables_dir: /content/drive/MyDrive/embed_bc/tables
+  png_dir: /content/embed_png
+  png_archive_dir: /content/drive/MyDrive/embed_bc/png_archives
+  out_dir: /content/drive/MyDrive/embed_bc/outputs
